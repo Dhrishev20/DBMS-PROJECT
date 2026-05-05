@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Internship Finder</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="animate-fade-in">
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">InternFinder</a>
+        <div class="navbar-nav">
+            <a href="index.html" class="nav-link">Home</a>
+            <a href="register.html" class="btn btn-primary">Sign Up</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="auth-container card">
+            <h2 class="text-center">Welcome Back</h2>
+            <p class="text-center mb-4">Login to your account</p>
+            
+            <div class="toggle-container">
+                <button type="button" class="toggle-btn active" id="toggle-student" onclick="setLoginType('student')">Student</button>
+                <button type="button" class="toggle-btn" id="toggle-company" onclick="setLoginType('company')">Company</button>
+            </div>
+
+            <form id="login-form">
+                <input type="hidden" id="login-type" value="student">
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" id="email" class="form-control" required placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="password" class="form-control" required placeholder="Enter your password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+            </form>
+            <p class="text-center mt-4">
+                Don't have an account? <a href="register.html">Register here</a>
+            </p>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        function setLoginType(type) {
+            document.getElementById('login-type').value = type;
+            document.getElementById('toggle-student').classList.remove('active');
+            document.getElementById('toggle-company').classList.remove('active');
+            document.getElementById(`toggle-${type}`).classList.add('active');
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const type = document.getElementById('login-type').value;
+
+            try {
+                const data = await api.login(email, password, type);
+                Auth.setSession(data.user);
+                window.location.href = data.user.type === 'student' ? 'student-dashboard.html' : 'company-dashboard.html';
+            } catch (error) {
+                UI.showError(error.message);
+            }
+        });
+    </script>
+</body>
+</html>

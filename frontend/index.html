@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internship Finder System</title>
+    <meta name="description" content="Centralized platform bridging students seeking practical experience and companies looking for fresh talent.">
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="animate-fade-in">
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">InternFinder</a>
+        <div class="navbar-nav" id="nav-right">
+            <!-- Populated by main.js -->
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero">
+            <h1>Launch Your Career</h1>
+            <p>Connect with top companies, apply to premium internships, and kickstart your professional journey today. Built on a robust academic DBMS foundation.</p>
+            <div class="mt-4" style="display: flex; gap: 1rem; justify-content: center;">
+                <a href="register.html?type=student" class="btn btn-primary">I'm a Student</a>
+                <a href="register.html?type=company" class="btn btn-secondary">I'm a Company</a>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-2 mt-4">
+            <div class="card">
+                <h2>For Students</h2>
+                <p>Find the best internship opportunities matched with your skills. Track your applications seamlessly in one unified dashboard.</p>
+                <ul style="padding-left: 1.5rem; color: var(--text-secondary);">
+                    <li>Search diverse internships</li>
+                    <li>One-click apply</li>
+                    <li>Real-time application tracking</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h2>For Companies</h2>
+                <p>Post internships and manage applicants effortlessly. Accept or reject candidates with a robust data management system.</p>
+                <ul style="padding-left: 1.5rem; color: var(--text-secondary);">
+                    <li>Post customized openings</li>
+                    <li>Review applicant profiles</li>
+                    <li>Streamlined application management</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Internship Finder System | Built with MySQL & Node.js</p>
+    </footer>
+
+    <script src="js/main.js"></script>
+</body>
+</html>

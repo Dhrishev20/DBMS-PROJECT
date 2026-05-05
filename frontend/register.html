@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Internship Finder</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="animate-fade-in">
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">InternFinder</a>
+        <div class="navbar-nav">
+            <a href="index.html" class="nav-link">Home</a>
+            <a href="login.html" class="btn btn-outline" style="padding: 0.5rem 1rem;">Login</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="auth-container card" style="max-width: 600px;">
+            <h2 class="text-center">Create an Account</h2>
+            <p class="text-center mb-4">Join our platform today</p>
+            
+            <div class="toggle-container">
+                <button type="button" class="toggle-btn active" id="toggle-student" onclick="setRegisterType('student')">Student</button>
+                <button type="button" class="toggle-btn" id="toggle-company" onclick="setRegisterType('company')">Company</button>
+            </div>
+
+            <form id="register-form">
+                <input type="hidden" id="register-type" value="student">
+                
+                <div class="grid grid-cols-2" style="gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Full Name / Company Name</label>
+                        <input type="text" id="name" class="form-control" required placeholder="John Doe or TechCorp">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" id="email" class="form-control" required placeholder="name@example.com">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="password" class="form-control" required placeholder="Create a strong password">
+                </div>
+
+                <!-- Student Specific Fields -->
+                <div id="student-fields">
+                    <div class="form-group">
+                        <label class="form-label">University / College</label>
+                        <input type="text" id="university" class="form-control" placeholder="E.g. State University">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Skills (Comma separated)</label>
+                        <input type="text" id="skills" class="form-control" placeholder="E.g. Java, Python, React">
+                    </div>
+                </div>
+
+                <!-- Company Specific Fields -->
+                <div id="company-fields" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label">Industry</label>
+                        <input type="text" id="industry" class="form-control" placeholder="E.g. Software, Finance, Healthcare">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary mt-2" style="width: 100%;">Register</button>
+            </form>
+            <p class="text-center mt-4">
+                Already have an account? <a href="login.html">Login here</a>
+            </p>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        // Check URL for type query param
+        const urlParams = new URLSearchParams(window.location.search);
+        if(urlParams.get('type') === 'company') {
+            setRegisterType('company');
+        }
+
+        function setRegisterType(type) {
+            document.getElementById('register-type').value = type;
+            document.getElementById('toggle-student').classList.remove('active');
+            document.getElementById('toggle-company').classList.remove('active');
+            document.getElementById(`toggle-${type}`).classList.add('active');
+            
+            if (type === 'student') {
+                document.getElementById('student-fields').style.display = 'block';
+                document.getElementById('company-fields').style.display = 'none';
+            } else {
+                document.getElementById('student-fields').style.display = 'none';
+                document.getElementById('company-fields').style.display = 'block';
+            }
+        }
+
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const type = document.getElementById('register-type').value;
+            const data = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value
+            };
+
+            try {
+                if (type === 'student') {
+                    data.university = document.getElementById('university').value;
+                    data.skills = document.getElementById('skills').value;
+                    await api.registerStudent(data);
+                } else {
+                    data.industry = document.getElementById('industry').value;
+                    await api.registerCompany(data);
+                }
+                UI.showSuccess('Registration successful! Please login.');
+                window.location.href = 'login.html';
+            } catch (error) {
+                UI.showError(error.message);
+            }
+        });
+    </script>
+</body>
+</html>

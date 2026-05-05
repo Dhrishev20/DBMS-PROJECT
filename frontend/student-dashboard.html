@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Internship Finder</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="animate-fade-in">
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">InternFinder</a>
+        <div class="navbar-nav" id="nav-right">
+            <!-- Populated by main.js -->
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="dashboard-header">
+            <h2>Student Dashboard</h2>
+            <div class="toggle-container" style="margin-bottom: 0;">
+                <button class="toggle-btn active" id="tab-explore" onclick="switchTab('explore')">Explore Internships</button>
+                <button class="toggle-btn" id="tab-applications" onclick="switchTab('applications')">My Applications</button>
+            </div>
+        </div>
+
+        <!-- Explore Internships Section -->
+        <section id="explore-section">
+            <h3 class="mb-4">Available Internships</h3>
+            <div id="internships-list" class="internship-list">
+                <p>Loading internships...</p>
+            </div>
+        </section>
+
+        <!-- My Applications Section -->
+        <section id="applications-section" style="display: none;">
+            <h3 class="mb-4">My Application History</h3>
+            <div id="applications-list" class="internship-list">
+                <p>Loading applications...</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Internship Finder System</p>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        // Check Auth
+        const user = Auth.requireAuth('student');
+        if (!user) { throw new Error('Not authenticated'); }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadInternships();
+            loadApplications();
+        });
+
+        function switchTab(tab) {
+            document.getElementById('tab-explore').classList.remove('active');
+            document.getElementById('tab-applications').classList.remove('active');
+            document.getElementById(`tab-${tab}`).classList.add('active');
+
+            if (tab === 'explore') {
+                document.getElementById('explore-section').style.display = 'block';
+                document.getElementById('applications-section').style.display = 'none';
+            } else {
+                document.getElementById('explore-section').style.display = 'none';
+                document.getElementById('applications-section').style.display = 'block';
+                loadApplications(); // Refresh
+            }
+        }
+
+        async function loadInternships() {
+            try {
+                const internships = await api.getAllInternships();
+                const container = document.getElementById('internships-list');
+                
+                if (internships.length === 0) {
+                    container.innerHTML = '<p>No internships available at the moment.</p>';
+                    return;
+                }
+
+                container.innerHTML = internships.map(i => `
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <h4>${i.title}</h4>
+                            <span class="badge badge-pending">${UI.formatCurrency(i.stipend)}</span>
+                        </div>
+                        <p style="font-weight: 500; color: var(--primary-color);">${i.company_name}</p>
+                        <p>${i.description}</p>
+                        <p class="mt-1" style="font-size: 0.875rem;">
+                            <strong>Location:</strong> ${i.location}<br>
+                            <strong>Posted:</strong> ${UI.formatDate(i.posted_date)}
+                        </p>
+                        <button class="btn btn-primary mt-2" onclick="apply(${i.internship_id})" style="width: 100%;">Apply Now</button>
+                    </div>
+                `).join('');
+            } catch (error) {
+                document.getElementById('internships-list').innerHTML = `<p style="color: red;">Failed to load internships: ${error.message}</p>`;
+            }
+        }
+
+        async function loadApplications() {
+            try {
+                const apps = await api.getStudentApplications(user.id);
+                const container = document.getElementById('applications-list');
+                
+                if (apps.length === 0) {
+                    container.innerHTML = '<p>You have not applied to any internships yet.</p>';
+                    return;
+                }
+
+                container.innerHTML = apps.map(a => `
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <h4>${a.title}</h4>
+                            <span class="badge badge-${a.status.toLowerCase()}">${a.status}</span>
+                        </div>
+                        <p style="font-weight: 500; color: var(--primary-color);">${a.company_name}</p>
+                        <p class="mt-1" style="font-size: 0.875rem;">
+                            <strong>Applied On:</strong> ${UI.formatDate(a.application_date)}<br>
+                            <strong>Stipend:</strong> ${UI.formatCurrency(a.stipend)}
+                        </p>
+                    </div>
+                `).join('');
+            } catch (error) {
+                document.getElementById('applications-list').innerHTML = `<p style="color: red;">Failed to load applications: ${error.message}</p>`;
+            }
+        }
+
+        async function apply(internshipId) {
+            try {
+                await api.applyForInternship(user.id, internshipId);
+                UI.showSuccess('Successfully applied for internship!');
+                loadApplications(); // Refresh the list
+            } catch (error) {
+                UI.showError(error.message);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Dashboard - Internship Finder</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="animate-fade-in">
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">InternFinder</a>
+        <div class="navbar-nav" id="nav-right">
+            <!-- Populated by main.js -->
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="dashboard-header">
+            <h2>Company Dashboard</h2>
+            <div class="toggle-container" style="margin-bottom: 0;">
+                <button class="toggle-btn active" id="tab-manage" onclick="switchTab('manage')">Manage Internships</button>
+                <button class="toggle-btn" id="tab-post" onclick="switchTab('post')">Post New Internship</button>
+            </div>
+        </div>
+
+        <!-- Manage Internships Section -->
+        <section id="manage-section">
+            <h3 class="mb-4">Your Posted Internships</h3>
+            <div id="internships-list" class="grid grid-cols-2">
+                <p>Loading your internships...</p>
+            </div>
+        </section>
+
+        <!-- Post Internship Section -->
+        <section id="post-section" style="display: none;">
+            <div class="card" style="max-width: 600px; margin: 0 auto;">
+                <h3 class="mb-4 text-center">Post a New Internship</h3>
+                <form id="post-form">
+                    <div class="form-group">
+                        <label class="form-label">Internship Title</label>
+                        <input type="text" id="title" class="form-control" required placeholder="E.g. Frontend Developer Intern">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Description</label>
+                        <textarea id="description" class="form-control" rows="4" required placeholder="Describe the role and responsibilities..."></textarea>
+                    </div>
+                    <div class="grid grid-cols-2" style="gap: 1rem;">
+                        <div class="form-group">
+                            <label class="form-label">Stipend ($)</label>
+                            <input type="number" id="stipend" class="form-control" required placeholder="E.g. 1500" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Location</label>
+                            <input type="text" id="location" class="form-control" required placeholder="E.g. Remote, New York">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Post Internship</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal for viewing applicants -->
+    <div id="applicants-modal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center;">
+        <div class="card" style="width: 90%; max-width: 800px; max-height: 80vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 id="modal-title">Applicants</h3>
+                <button class="btn btn-outline" onclick="closeModal()">Close</button>
+            </div>
+            <div id="applicants-list">
+                <!-- Applicants populated here -->
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Internship Finder System</p>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        // Check Auth
+        const user = Auth.requireAuth('company');
+        if (!user) { throw new Error('Not authenticated'); }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadInternships();
+        });
+
+        function switchTab(tab) {
+            document.getElementById('tab-manage').classList.remove('active');
+            document.getElementById('tab-post').classList.remove('active');
+            document.getElementById(`tab-${tab}`).classList.add('active');
+
+            if (tab === 'manage') {
+                document.getElementById('manage-section').style.display = 'block';
+                document.getElementById('post-section').style.display = 'none';
+                loadInternships(); // Refresh
+            } else {
+                document.getElementById('manage-section').style.display = 'none';
+                document.getElementById('post-section').style.display = 'block';
+            }
+        }
+
+        async function loadInternships() {
+            try {
+                const internships = await api.getCompanyInternships(user.id);
+                const container = document.getElementById('internships-list');
+                
+                if (internships.length === 0) {
+                    container.innerHTML = '<p>You have not posted any internships yet.</p>';
+                    return;
+                }
+
+                container.innerHTML = internships.map(i => `
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <h4>${i.title}</h4>
+                            <span class="badge badge-pending">${UI.formatCurrency(i.stipend)}</span>
+                        </div>
+                        <p class="mt-1" style="font-size: 0.875rem;">
+                            <strong>Location:</strong> ${i.location}<br>
+                            <strong>Posted:</strong> ${UI.formatDate(i.posted_date)}
+                        </p>
+                        <div class="mt-4 flex justify-between items-center">
+                            <button class="btn btn-outline" onclick="viewApplicants(${i.internship_id}, '${i.title}')">View Applicants</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                document.getElementById('internships-list').innerHTML = `<p style="color: red;">Failed to load: ${error.message}</p>`;
+            }
+        }
+
+        document.getElementById('post-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                company_id: user.id,
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                stipend: document.getElementById('stipend').value,
+                location: document.getElementById('location').value
+            };
+
+            try {
+                await api.createInternship(data);
+                UI.showSuccess('Internship posted successfully!');
+                document.getElementById('post-form').reset();
+                switchTab('manage'); // Switch back to manage tab
+            } catch (error) {
+                UI.showError(error.message);
+            }
+        });
+
+        // Modal Logic
+        async function viewApplicants(internshipId, title) {
+            document.getElementById('modal-title').innerText = `Applicants for ${title}`;
+            document.getElementById('applicants-modal').style.display = 'flex';
+            const container = document.getElementById('applicants-list');
+            container.innerHTML = '<p>Loading applicants...</p>';
+
+            try {
+                const applicants = await api.getInternshipApplicants(internshipId);
+                
+                if (applicants.length === 0) {
+                    container.innerHTML = '<p>No applications received yet.</p>';
+                    return;
+                }
+
+                container.innerHTML = applicants.map(a => `
+                    <div class="applicant-item">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <h4 style="margin-bottom: 0;">${a.name}</h4>
+                                <span style="font-size: 0.875rem; color: var(--text-secondary);">${a.email} | ${a.university}</span>
+                                <p style="font-size: 0.875rem; margin-top: 0.5rem;"><strong>Skills:</strong> ${a.skills}</p>
+                            </div>
+                            <div style="text-align: right;">
+                                <span class="badge badge-${a.status.toLowerCase()} mb-2" style="display: inline-block;">${a.status}</span>
+                                ${a.status === 'Pending' ? `
+                                    <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                                        <button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;" onclick="updateStatus(${a.application_id}, 'Accepted', ${internshipId}, '${title}')">Accept</button>
+                                        <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;" onclick="updateStatus(${a.application_id}, 'Rejected', ${internshipId}, '${title}')">Reject</button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                container.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('applicants-modal').style.display = 'none';
+        }
+
+        async function updateStatus(applicationId, status, internshipId, title) {
+            try {
+                await api.updateApplicationStatus(applicationId, status);
+                // Refresh modal
+                viewApplicants(internshipId, title);
+            } catch (error) {
+                UI.showError(error.message);
+            }
+        }
+    </script>
+</body>
+</html>
